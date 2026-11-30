@@ -21,7 +21,4 @@ Scores are signed Nostr events, so no accounts or servers are involved.
 Known limits: scores are client-side and can be forged; relays are best-effort.
 
 ## Run locally
-Open `index.html` in a browser, or `python3 -m http.server 8000` and visit http://localhost:8000.
-
-## Author
-Anda: anda@nostrplebs.com
+Open `index.html` in a browser, or run `python3 -m http.server 8000` and visit http://localhost:8000.
