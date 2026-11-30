@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Block Climber — Climb BTC to Sat Parity</title>
+<meta name="description" content="Climb the Bitcoin price from $0 to $100,000,000 — 1 sat = $1 parity. Dodge the real risks to Bitcoin, survive the fork wars, and rank on the Nostr leaderboard.">
+<meta property="og:title" content="Block Climber — Climb BTC to Sat Parity">
+<meta property="og:description" content="Climb from $0 to $100,000,000 (1 sat = $1). Dodge real Bitcoin threats, survive the fork wars, and rank on the Nostr leaderboard.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Block Climber — Climb BTC to Sat Parity">
+<meta name="twitter:description" content="Climb from $0 to $100,000,000 (1 sat = $1). Dodge real Bitcoin threats and rank on the Nostr leaderboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,700;1,700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --void:#0B0A08; --parchment:#F2ECDE; --parchment-dim:#CBC1AC; --satoshi:#F7931A; --amber:#FFC266; --rule:#332C22; --bad:#E5544A; --green:#8FBF6E; --blue:#6FB8D9; }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;}
+  html,body{height:100%; overflow:hidden; touch-action:none; background:#000;}
+  body{
+    display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono',monospace; color:var(--parchment);
+    background:radial-gradient(ellipse 900px 600px at 50% 0%, rgba(247,147,26,0.08), transparent), var(--void);
+  }
+  #wrap{ position:relative; width:100%; max-width:400px; aspect-ratio:380/680; box-shadow:0 24px 70px -20px rgba(0,0,0,0.8); border-radius:10px; overflow:hidden; border:1px solid var(--rule); }
+  /* on phones, fill the screen so touch zones cover the whole play area */
+  @media (max-width:500px){
+    body{padding:0;}
+    #wrap{ max-width:100%; width:100vw; height:100dvh; aspect-ratio:auto; border-radius:0; border:none; }
+  }
+  canvas{display:block; width:100%; height:100%; object-fit:contain;}
+  @media (max-width:500px){ canvas{object-fit:contain; background:var(--void);} }
+
+  .overlay{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:28px 24px; background:rgba(11,10,8,0.94); z-index:10; overflow-y:auto;}
+  .overlay.hidden{display:none;}
+  .eyebrow{font-size:10px; letter-spacing:3px; color:var(--satoshi); text-transform:uppercase;}
+  .eyebrow.win{color:var(--amber);}
+  h1{font-family:'Newsreader',serif; font-style:italic; font-weight:700; font-size:2.1rem; margin:10px 0 6px; line-height:1.05;}
+  h1 span{color:var(--satoshi); font-style:normal;}
+  .desc{font-size:12.5px; color:var(--parchment-dim); max-width:30ch; line-height:1.5; margin-bottom:16px;}
+  .legend{display:flex; flex-direction:column; gap:6px; font-size:11px; color:var(--parchment-dim); background:rgba(255,255,255,0.03); border:1px solid var(--rule); border-radius:6px; padding:12px 14px; margin-bottom:16px; text-align:left; width:100%; max-width:290px;}
+  .legend div{display:flex; align-items:center; gap:8px;}
+  .dot{width:9px; height:9px; border-radius:2px; flex-shrink:0;}
+  .dot.ring{border-radius:50%; background:transparent; border:2px solid var(--amber);}
+  button{ background:var(--satoshi); color:var(--void); border:none; padding:15px 34px; font-family:'IBM Plex Mono',monospace; font-weight:700; font-size:13px; letter-spacing:2px; text-transform:uppercase; border-radius:5px; cursor:pointer; }
+  button:active{transform:scale(0.97);}
+  .secondary{background:transparent; border:1px solid var(--rule); color:var(--parchment-dim); font-weight:600; margin-top:10px; padding:12px 28px; font-size:11px;}
+  .big-score{font-family:'IBM Plex Mono',monospace; font-size:2.4rem; color:var(--satoshi); font-weight:700; margin:6px 0 2px;}
+  .big-score.win{color:var(--amber);}
+  .small-lbl{font-size:10px; letter-spacing:2px; color:var(--parchment-dim); text-transform:uppercase; margin-bottom:18px;}
+  #shareText,#shareTextWin{width:100%; max-width:290px; background:var(--void); border:1px solid var(--rule); color:var(--parchment-dim); font-family:'IBM Plex Mono',monospace; font-size:10.5px; padding:9px; border-radius:4px; margin-bottom:12px; resize:none;}
+  .sound-toggle{position:absolute; bottom:14px; right:14px; font-size:10px; letter-spacing:1px; color:var(--parchment-dim); background:rgba(11,10,8,0.6); border:1px solid var(--rule); padding:6px 10px; border-radius:4px; cursor:pointer; z-index:11; text-transform:uppercase;}
+  .btn-row{display:flex; gap:8px; width:100%; max-width:290px;}
+  .btn-row button{flex:1; margin-top:0;}
+  .lb-list{width:100%; max-width:300px; margin-bottom:14px; max-height:320px; overflow-y:auto;}
+  .lb-row{display:flex; align-items:center; gap:10px; padding:9px 11px; border:1px solid var(--rule); border-radius:5px; margin-bottom:6px; background:var(--void); text-decoration:none;}
+  .lb-row.me{border-color:var(--satoshi); background:rgba(247,147,26,0.08);}
+  .lb-rank{font-family:'IBM Plex Mono',monospace; font-size:13px; color:var(--amber); width:26px; flex-shrink:0; font-weight:700;}
+  .lb-name{flex:1; overflow:hidden; display:flex; flex-direction:column; gap:1px; min-width:0;}
+  .lb-display{font-size:12.5px; color:var(--parchment); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .lb-display .verified{color:var(--satoshi); font-size:11px;}
+  .lb-nip05{font-size:9.5px; color:var(--parchment-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:'IBM Plex Mono',monospace;}
+  .lb-score{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--satoshi); flex-shrink:0; font-weight:600;}
+  .lb-empty{font-size:12px; color:var(--parchment-dim); padding:20px; text-align:center;}
+
+  #hud{position:absolute; top:0; left:0; right:0; padding:12px 14px; display:flex; justify-content:space-between; align-items:flex-start; z-index:5; pointer-events:none;}
+  #hud .priceTag{font-size:14px; letter-spacing:0.5px; color:var(--parchment); background:rgba(11,10,8,0.6); padding:6px 10px; border-radius:4px; border:1px solid var(--rule);}
+  #hud .priceTag b{color:var(--satoshi); font-size:15px;}
+  #hud .priceTag .timer{display:block; font-size:9px; color:var(--parchment-dim); margin-top:2px; letter-spacing:1px;}
+  #hud .rightcol{display:flex; flex-direction:column; align-items:flex-end; gap:5px;}
+  #integrityWrap{width:110px;}
+  #integrityWrap .lbl{font-size:8px; letter-spacing:1px; color:var(--parchment-dim); text-transform:uppercase; margin-bottom:3px; text-align:right;}
+  #integrityBar{height:7px; background:rgba(255,255,255,0.08); border-radius:4px; overflow:hidden;}
+  #integrityFill{height:100%; width:100%; background:linear-gradient(90deg,var(--bad),var(--satoshi),var(--amber));}
+  #streakTag{font-size:10px; letter-spacing:1px; color:var(--amber); opacity:0; transition:opacity 0.2s;}
+  #streakTag.show{opacity:1;}
+  #powerTag{font-size:9px; letter-spacing:1px; color:var(--blue); background:rgba(11,10,8,0.6); border:1px solid var(--blue); padding:3px 7px; border-radius:4px; opacity:0; transition:opacity 0.2s; text-transform:uppercase;}
+  #powerTag.show{opacity:1;}
+
+  #banner{
+    position:absolute; top:58px; left:14px; right:14px; z-index:6;
+    background:rgba(11,10,8,0.92); border:1px solid var(--satoshi); border-radius:6px;
+    padding:10px 12px; font-size:11px; line-height:1.45; color:var(--parchment);
+    opacity:0; transform:translateY(-10px); transition:opacity 0.3s ease, transform 0.3s ease; pointer-events:none;
+  }
+  #banner.show{opacity:1; transform:translateY(0);}
+  #banner .btag{font-size:9px; letter-spacing:2px; color:var(--amber); text-transform:uppercase; display:block; margin-bottom:3px;}
+  #banner.fork{border-color:var(--bad); background:rgba(30,10,8,0.95); box-shadow:0 0 22px rgba(229,84,74,0.35);}
+  #banner.fork .btag{color:var(--bad); font-size:10px;}
+  #banner.fork #bannerText{font-weight:500;}
+
+  /* warning flash before a shake event */
+  #warnFlash{position:absolute; inset:0; z-index:4; pointer-events:none; box-shadow:inset 0 0 0 0 rgba(255,194,102,0); transition:box-shadow 0.15s;}
+  #warnFlash.on{box-shadow:inset 0 0 60px 8px rgba(255,194,102,0.5);}
+</style>
+</head>
+<body>
+
+<div id="wrap">
+  <canvas id="c"></canvas>
+  <div id="warnFlash"></div>
+
+  <div id="hud">
+    <div class="priceTag"><b id="priceNum">$0</b><span class="timer" id="timerNum">0:00</span></div>
+    <div class="rightcol">
+      <div id="integrityWrap">
+        <div class="lbl">Network Integrity</div>
+        <div id="integrityBar"><div id="integrityFill"></div></div>
+      </div>
+      <div id="streakTag">STREAK 0</div>
+      <div id="powerTag">—</div>
+    </div>
+  </div>
+  <div id="banner"><span class="btag" id="bannerTag"></span><span id="bannerText"></span></div>
+
+  <div class="overlay" id="startScreen">
+    <div class="eyebrow">Endless climber</div>
+    <h1>BLOCK <span>CLIMBER</span></h1>
+    <div class="desc"><span id="steerHint">Arrow keys to steer.</span><br>You ARE the price.<br>$0 to $100,000,000 to reach 1 sat = $1 parity</div>
+    <div class="legend">
+      <div><span class="dot" style="background:#8FBF6E"></span>Solid — safe</div>
+      <div><span class="dot" style="background:#D9A857"></span>Crumbling — breaks after one landing</div>
+      <div><span class="dot" style="background:#6FB8D9"></span>Moving — drifts side to side</div>
+      <div><span class="dot" style="background:#E58FB0"></span>See-saw — tilts under your weight</div>
+      <div><span class="dot" style="background:#3DE8E0"></span>Teleporter — jumps away as you approach</div>
+      <div><span class="dot" style="background:var(--satoshi)"></span>Spring — rocket boost</div>
+      <div><span class="dot" style="background:var(--bad)"></span>Hazard — avoid entirely</div>
+      <div><span class="dot ring"></span>Powerup — grab it mid-air</div>
+    </div>
+    <button onclick="startGame()">Start Climbing</button>
+    <button onclick="showLeaderboardFromStart()" class="secondary" style="width:100%; max-width:none;">🏆 Leaderboard</button>
+    <div class="sound-toggle" id="soundToggle" onclick="toggleSound(event)">Sound: On</div>
+  </div>
+
+  <div class="overlay hidden" id="overScreen">
+    <div class="eyebrow" id="overEyebrow">Fell off the chain</div>
+    <h1 id="overTitle">Game Over</h1>
+    <div class="big-score" id="overScore">$0</div>
+    <div class="small-lbl">Peak price reached</div>
+    <textarea id="shareText" rows="2" readonly></textarea>
+    <div class="btn-row">
+      <button onclick="copyShare('shareText')" class="secondary" style="margin-top:0;">Copy for Nostr</button>
+      <button onclick="submitScore()" class="secondary" style="margin-top:0;" id="submitBtn">Submit Score</button>
+    </div>
+    <button onclick="showLeaderboard()" class="secondary" style="width:100%;">🏆 Leaderboard</button>
+    <button onclick="startGame()">Retry</button>
+  </div>
+
+  <div class="overlay hidden" id="winScreen">
+    <div class="eyebrow win">Sat parity reached</div>
+    <h1><span>$100,000,000</span></h1>
+    <div class="desc">1 sat = $1. You out-climbed the odds — Security Budget Collapse is still up there with no clean patch, but you outran it.</div>
+    <div class="big-score win" id="winTime">0:00</div>
+    <div class="small-lbl">Time to parity</div>
+    <textarea id="shareTextWin" rows="2" readonly></textarea>
+    <div class="btn-row">
+      <button onclick="copyShare('shareTextWin')" class="secondary" style="margin-top:0;">Copy for Nostr</button>
+      <button onclick="submitScore()" class="secondary" style="margin-top:0;" id="submitBtnWin">Submit Score</button>
+    </div>
+    <button onclick="showLeaderboard()" class="secondary" style="width:100%;">🏆 Leaderboard</button>
+    <button onclick="startGame()">Climb Again</button>
+  </div>
+
+  <div class="overlay hidden" id="lbScreen">
+    <div class="eyebrow">On Nostr · block-climber-v1</div>
+    <h1 style="font-size:1.7rem; margin-top:4px;">🏆 Leaderboard</h1>
+    <div id="lbStatus" class="desc" style="margin-bottom:10px;">Connecting to relays…</div>
+    <div id="lbList" class="lb-list"></div>
+    <button onclick="refreshLeaderboard()" class="secondary" style="width:100%;">Refresh</button>
+    <button onclick="closeLeaderboard()">Back</button>
+  </div>
+</div>
+
+<script>
+// ============ CANVAS SETUP ============
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const LOGICAL_W = 380, LOGICAL_H = 680;
+function resize(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = LOGICAL_W * dpr;
+  canvas.height = LOGICAL_H * dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ============ AUDIO (all synthesized, no external files, no copyrighted material) ============
+let audioCtx = null, soundOn = true, musicGain = null, musicTimer = null, musicStep = 0;
+function initAudio(){
+  if(audioCtx) return;
+  try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ audioCtx=null; }
+}
+function blip(freq, dur, type='square', vol=0.12){
+  if(!audioCtx || !soundOn) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime+dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime+dur);
+}
+function sfxJump(){ blip(420, 0.12, 'square', 0.10); }
+function sfxSpring(){ blip(300,0.08,'square',0.12); setTimeout(()=>blip(680,0.16,'square',0.12),60); }
+function sfxPower(){ blip(660,0.09,'triangle',0.14); setTimeout(()=>blip(990,0.14,'triangle',0.14),80); }
+function sfxHazard(){ blip(140,0.35,'sawtooth',0.18); }
+function sfxCrumble(){ blip(200,0.10,'sawtooth',0.07); }
+function sfxMilestone(){ blip(520,0.1,'triangle',0.12); setTimeout(()=>blip(780,0.16,'triangle',0.12),90); }
+function sfxRumble(){
+  if(!audioCtx||!soundOn) return;
+  const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  o.type='sawtooth'; o.frequency.value=55;
+  g.gain.setValueAtTime(0.14,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+0.9);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime+0.9);
+}
+// original background melody — a simple looping pentatonic-ish line, composed here, not derived from any song
+const MELODY = [0,3,5,7,5,3, 0,3,5,10,7,5, 8,7,5,3, 0,3,5,7];
+const BASE_NOTE = 196; // G3
+function noteFreq(semis){ return BASE_NOTE * Math.pow(2, semis/12); }
+function startMusic(){
+  if(!audioCtx || !soundOn) return;
+  stopMusic();
+  musicStep = 0;
+  musicTimer = setInterval(()=>{
+    if(!soundOn){ return; }
+    const semi = MELODY[musicStep % MELODY.length];
+    blip(noteFreq(semi)*2, 0.18, 'triangle', 0.05);   // lead
+    if(musicStep % 4 === 0) blip(noteFreq(semi), 0.30, 'sine', 0.06); // soft bass
+    musicStep++;
+  }, 240);
+}
+function stopMusic(){ if(musicTimer){ clearInterval(musicTimer); musicTimer=null; } }
+function toggleSound(e){
+  if(e) e.stopPropagation();
+  soundOn = !soundOn;
+  document.getElementById('soundToggle').textContent = 'Sound: ' + (soundOn?'On':'Off');
+  if(!soundOn) stopMusic(); else if(running) startMusic();
+}
+
+// ============ PRICE MODEL ============
+function priceFromH(h){ return 50 * Math.pow(Math.max(0,h), 1.6); }
+function hFromPrice(p){ return Math.pow(Math.max(0,p)/50, 1/1.6); }
+function currentPrice(){ return priceFromH(camY/40); }
+function worldYForPrice(p){
+  const targetPixels = hFromPrice(p) * 40;
+  return player.y - (targetPixels - camY);
+}
+function gridStepAt(p){
+  if(p<10000) return 1000;
+  if(p<50000) return 5000;
+  if(p<200000) return 25000;
+  if(p<1000000) return 100000;
+  if(p<10000000) return 1000000;
+  return 10000000;
+}
+function formatPrice(p){
+  p = Math.max(0,p);
+  if(p<1000) return '$'+Math.floor(p);
+  if(p<100000) return '$'+(p/1000).toFixed(1)+'k';
+  if(p<1000000) return '$'+Math.round(p/1000)+'k';
+  if(p<1000000000) return '$'+(p/1000000).toFixed(p<10000000?2:1)+'M';
+  return '$'+p.toLocaleString();
+}
+function formatPriceFull(p){ return '$'+Math.max(0,Math.round(p)).toLocaleString(); }
+
+const SPECIAL_LINES = [
+  {price:20000, label:"2017 ATH"},
+  {price:69000, label:"2021 ATH"},
+  {price:100000, label:"$100K"},
+  {price:126000, label:"ATH · Oct 2025"},
+];
+
+// ============ THREAT MILESTONES ============
+const THREATS = [
+  {price:1000,     tag:"Getting real",                    text:"First real money on the board. Easy from here — for now.", isWin:false},
+  {price:20000,    tag:"2017 ATH · Custody Failure",       text:"Where BTC peaked in 2017. Mt. Gox-era losses: lost to bad custody, not bad math.", isWin:false},
+  {price:69000,    tag:"2021 ATH · ETF Rehypothecation",   text:"2021's peak. If custodial ETFs quietly lend out 'your' BTC, paper claims could outnumber real coins.", isWin:false},
+  {price:100000,   tag:"Six figures · Chokepoint Ban",     text:"Ban the on/off-ramps, not the protocol — illegal to cash out, not to hold.", isWin:false},
+  {price:126000,   tag:"Uncharted · 51% Epoch Stall",      text:"Past the real all-time high. Difficulty re-adjusts max 4x per epoch — a hashrate crash could stall months.", isWin:false},
+  {price:250000,   tag:"Block-Space Wars",                 text:"OFAC-compliant mining pools already exist. Filtering by nationality isn't hypothetical.", isWin:false},
+  {price:500000,   tag:"OP_RETURN / CSAM Risk",            text:"Malicious inscribed data raises a real question: could node software become illegal?", isWin:false},
+  {price:1000000,  tag:"Seven figures · Core Supply-Chain",text:"One backdoored release needs zero hashrate at all.", isWin:false},
+  {price:10000000, tag:"Quantum / Shor's Algorithm",       text:"A 2026 paper cut the qubit estimate to break signatures ~20x. BIP-360 is racing it.", isWin:false},
+  {price:100000000,tag:"FINAL · Security Budget Collapse", text:"1 sat = $1. Post-subsidy, fees alone fund all of Bitcoin's security — no clean patch exists.", isWin:true}
+];
+
+// ============ FORK / CATASTROPHE EVENTS ============
+const FORK_EVENTS = [
+  {price:50,     name:"The Accidental Fork",           year:"March 2013", text:"A software bug silently splits the chain for ~24 blocks. Miners roll it back by talking to each other.", duration:5000, shake:0.6},
+  {price:500,    name:"The Blocksize Wars Begin",      year:"2015", text:"Bitcoin XT and Classic fight for bigger blocks — and fail to get there.", duration:6000, shake:0.7},
+  {price:4000,   name:"SegWit Activates — BCH Splits", year:"Aug 2017", text:"The big-block camp leaves and hard-forks off. Same genesis, different bet.", duration:9000, shake:1.0},
+  {price:8000,   name:"Bitcoin SV Breaks From BCH",    year:"Nov 2018", text:"A fork of the fork. Craig Wright's camp splits again.", duration:8000, shake:0.9},
+  {price:65000,  name:"Taproot Activates",             year:"Nov 2021", text:"The calm fork — almost everyone agrees. It quietly enables everything that follows.", duration:4000, shake:0.4},
+  {price:85000,  name:"Ordinals Go Live",              year:"2023", text:"Nobody voted for this use case. It was just possible, and the fee market said yes.", duration:9000, shake:0.9},
+  {price:110000, name:"BIP-110 — Unresolved, Right Now",year:"2026", text:"55% signaling needed to activate. Real support: under 1%. Nobody knows how this ends.", duration:11000, shake:1.1},
+];
+
+// ============ STATE ============
+let player, platforms, powerups, sideChain, camY, integrity, running, pointerTargetX, lastTime, particles;
+let shownMilestones, shownForks, shownSpecialLines, gravity, startTime, activeCatastrophe, shakeMag;
+let nextIdleShakeAt, recentSpringCount, streak, bestStreak;
+let fullWidthUntil, lowGravUntil, shieldActive, warnUntil;
+
+function resetGame(){
+  player = { x: LOGICAL_W/2, y: LOGICAL_H-120, vx:0, vy:-9.2, r:14, squash:1 };
+  platforms = []; powerups = []; sideChain = [];
+  camY = 0; integrity = 100; running = true;
+  pointerTargetX = player.x;
+  particles = [];
+  shownMilestones = new Set(); shownForks = new Set(); shownSpecialLines = new Set();
+  activeCatastrophe = null; shakeMag = 0;
+  nextIdleShakeAt = performance.now() + 9000 + Math.random()*6000;
+  recentSpringCount = 0;
+  streak = 0; bestStreak = 0;
+  fullWidthUntil = 0; lowGravUntil = 0; shieldActive = false; warnUntil = 0;
+  gravity = 0.20;
+  startTime = performance.now();
+
+  let y = LOGICAL_H - 60;
+  platforms.push({x: LOGICAL_W/2-35, y:y, w:70, type:'solid', broken:false, vx:0, tilt:0, tiltV:0});
+  y -= 80;
+  while(y > -200){
+    for(const pl of generateRow(y, 0)) platforms.push(pl);
+    y -= gapForPrice(0);
+  }
+  // seed side-chain decorative blocks
+  for(let sy = LOGICAL_H; sy > -100; sy -= 26){
+    sideChain.push({y:sy, hue: Math.random()});
+  }
+}
+
+function gapForPrice(price){
+  // gaps widen with price, but are HARD-CAPPED to what a jump can actually clear.
+  // physics: jump rise peaks ~211px; safe reachable gap ceiling is ~140px.
+  const MAX_GAP = 140;
+  const lp = Math.log10(Math.max(10, price));
+  const t = Math.min(1, (lp-3)/5);
+  let g = 60 + t*62 + Math.random()*16;   // 60px early → up to ~138px late
+  return Math.min(MAX_GAP, g);
+}
+function platWidthFor(price){
+  const lp = Math.log10(Math.max(10, price));
+  const t = Math.min(1, (lp-3)/5);
+  return Math.round(66 - t*24);                   // 66px early → ~42px late
+}
+
+function currentGravity(){
+  return performance.now() < lowGravUntil ? gravity*0.5 : gravity;
+}
+
+// ============ PLATFORM GENERATION ============
+function pickType(price){
+  const r = Math.random();
+  const inCatastrophe = activeCatastrophe && performance.now() < activeCatastrophe.endTime;
+  if(inCatastrophe){
+    if(r<0.10) return 'solid';
+    if(r<0.24) return 'crumbling';
+    if(r<0.40) return 'moving';
+    if(r<0.52) return 'seesaw';
+    if(r<0.60) return 'teleport';
+    if(r<0.70) return 'spring';
+    return 'hazard';
+  }
+  if(price < 1000)     return r<0.90?'solid':'crumbling';
+  if(price < 20000)    { if(r<0.50)return'solid'; if(r<0.66)return'crumbling'; if(r<0.80)return'moving'; if(r<0.90)return'seesaw'; if(r<0.95)return'spring'; return'teleport'; }
+  if(price < 69000)    { if(r<0.38)return'solid'; if(r<0.56)return'crumbling'; if(r<0.72)return'moving'; if(r<0.83)return'seesaw'; if(r<0.90)return'teleport'; if(r<0.95)return'spring'; return'hazard'; }
+  if(price < 126000)   { if(r<0.30)return'solid'; if(r<0.49)return'crumbling'; if(r<0.66)return'moving'; if(r<0.78)return'seesaw'; if(r<0.87)return'teleport'; if(r<0.93)return'spring'; return'hazard'; }
+  if(price < 1000000)  { if(r<0.22)return'solid'; if(r<0.40)return'crumbling'; if(r<0.58)return'moving'; if(r<0.71)return'seesaw'; if(r<0.82)return'teleport'; if(r<0.89)return'spring'; return'hazard'; }
+  if(price < 10000000) { if(r<0.16)return'solid'; if(r<0.33)return'crumbling'; if(r<0.51)return'moving'; if(r<0.65)return'seesaw'; if(r<0.77)return'teleport'; if(r<0.85)return'spring'; return'hazard'; }
+  { if(r<0.14)return'solid'; if(r<0.30)return'crumbling'; if(r<0.48)return'moving'; if(r<0.62)return'seesaw'; if(r<0.74)return'teleport'; if(r<0.84)return'spring'; return'hazard'; }
+}
+
+function newPlatform(x,y,w,type){
+  const isMoving = type==='moving';
+  return {x,y,w,type,broken:false,
+    vx: isMoving ? (Math.random()<0.5?-1:1)*(1+Math.random()*1.2) : 0,
+    wrap: isMoving && Math.random()<0.4,   // ~40% of movers wrap edge-to-edge
+    teleported:false,                      // teleporters fire once, when you leave the platform below
+    tilt:0, tiltV:0};
+}
+
+// one height row — hazards always get a safe companion; springs are anti-clustered
+function generateRow(y, price){
+  let type = pickType(price);
+
+  // anti-cluster springs: cap consecutive springs
+  if(type==='spring'){
+    if(recentSpringCount >= 2){ type = Math.random()<0.5?'solid':'moving'; recentSpringCount=0; }
+    else recentSpringCount++;
+  } else {
+    recentSpringCount = 0;
+  }
+
+  if(type === 'hazard'){
+    const hazW=46, safeW=66;
+    const hazLeft = Math.random()<0.5;
+    const hazX  = hazLeft ? 8+Math.random()*36 : LOGICAL_W-hazW-8-Math.random()*36;
+    const safeX = hazLeft ? LOGICAL_W-safeW-8-Math.random()*36 : 8+Math.random()*36;
+    // if full-width powerup active, even the "safe" one is generous
+    const sw = performance.now() < fullWidthUntil ? LOGICAL_W-16 : safeW;
+    const sx = performance.now() < fullWidthUntil ? 8 : safeX;
+    return [ newPlatform(hazX,y,hazW,'hazard'),
+             newPlatform(sx, y+(Math.random()*8-4), sw, 'solid') ];
+  }
+
+  let w = platWidthFor(price);
+  if(performance.now() < fullWidthUntil && type!=='hazard'){ w = LOGICAL_W-16; }
+  const x = performance.now() < fullWidthUntil ? 8 : Math.random()*(LOGICAL_W-w);
+  const pl = newPlatform(x,y,w,type);
+
+  // occasionally attach a powerup floating above a platform (rare)
+  if(Math.random() < 0.010 && price > 2000){
+    powerups.push({
+      x: x + w/2,
+      y: y - 34 - Math.random()*20,
+      r: 11,
+      kind: Math.random()<0.5 ? 'fullwidth' : 'lowgrav',
+      got:false
+    });
+  }
+  return [pl];
+}
+
+// ============ INPUT (arrow keys on desktop · touch zones on mobile) ============
+canvas.addEventListener('pointerdown', ()=>{ initAudio(); });
+let keys = {};
+window.addEventListener('keydown', e=>{
+  keys[e.key]=true;
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key)) e.preventDefault();
+});
+window.addEventListener('keyup', e=>{ keys[e.key]=false; });
+
+// touch steering: touchDir is -1 (left), 1 (right), or 0 (none)
+let touchDir = 0;
+const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints>0;
+
+function pointFromTouch(clientX){
+  const rect = canvas.getBoundingClientRect();
+  return (clientX - rect.left) < rect.width/2 ? -1 : 1;
+}
+function handleTouch(e){
+  initAudio();
+  if(!running){ return; } // let overlay buttons work normally when not playing
+  // only steer from touches on the canvas itself
+  let dir = 0;
+  for(const t of e.touches){
+    const el = document.elementFromPoint(t.clientX, t.clientY);
+    if(el === canvas){ dir = pointFromTouch(t.clientX); }
+  }
+  touchDir = dir;
+  if(e.target === canvas) e.preventDefault();
+}
+canvas.addEventListener('touchstart', handleTouch, {passive:false});
+canvas.addEventListener('touchmove', handleTouch, {passive:false});
+canvas.addEventListener('touchend', e=>{ touchDir = (e.touches.length? touchDir : 0); if(!e.touches.length) touchDir=0; }, {passive:true});
+canvas.addEventListener('touchcancel', ()=>{ touchDir=0; }, {passive:true});
+
+// ============ LOOP ============
+function startGame(){
+  initAudio();
+  resetGame();
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('overScreen').classList.add('hidden');
+  document.getElementById('winScreen').classList.add('hidden');
+  lastTime = performance.now();
+  if(soundOn) startMusic();
+  requestAnimationFrame(loop);
+}
+
+function loop(t){
+  if(!running) return;
+  const dt = Math.min(2, (t-lastTime)/16.67);
+  lastTime = t;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+function update(dt){
+  const now = performance.now();
+
+  // ---- horizontal: key-driven velocity, plus shake shoves the trajectory ----
+  const accel = 0.9, maxSpd = 6.2;
+  if(keys['ArrowLeft']  || touchDir<0) player.vx -= accel*dt;
+  if(keys['ArrowRight'] || touchDir>0) player.vx += accel*dt;
+  player.vx *= Math.pow(0.86, dt);           // friction
+  player.vx = Math.max(-maxSpd, Math.min(maxSpd, player.vx));
+  player.x += player.vx * dt;
+
+  // shake now literally shoves the player mid-air (the requested change)
+  if(shakeMag > 0.01){
+    player.x += (Math.random()-0.5) * shakeMag * 3.2 * dt;
+    player.vy += (Math.random()-0.5) * shakeMag * 0.5 * dt;
+  }
+
+  if(player.x < -player.r) player.x = LOGICAL_W + player.r;
+  if(player.x > LOGICAL_W + player.r) player.x = -player.r;
+
+  // gravity (halved during low-grav powerup)
+  player.vy += currentGravity() * dt;
+  player.y += player.vy * dt;
+  player.squash = Math.max(0.75, player.squash + (1-player.squash)*0.2*dt);
+
+  // camera follow
+  const followLine = LOGICAL_H*0.42;
+  if(player.y < followLine){
+    const shift = followLine - player.y;
+    player.y = followLine;
+    camY += shift;
+    for(const p of platforms) p.y += shift;
+    for(const pu of powerups) pu.y += shift;
+    for(const pt of particles) pt.y += shift;
+    for(const s of sideChain) s.y += shift;
+  }
+
+  // moving + seesaw physics
+  for(const p of platforms){
+    if(p.type==='moving'){
+      p.x += p.vx*dt;
+      if(p.wrap){
+        // slide off one edge, reappear on the other (like the player does)
+        if(p.x > LOGICAL_W) p.x = -p.w;
+        if(p.x + p.w < 0) p.x = LOGICAL_W;
+      } else {
+        if(p.x<0){p.x=0;p.vx*=-1;}
+        if(p.x+p.w>LOGICAL_W){p.x=LOGICAL_W-p.w;p.vx*=-1;}
+      }
+    }
+    if(p.type==='seesaw'){
+      // see-saw holds its wobble: very weak restoring force + light damping,
+      // so if you launch and fall right back on it, it's still tilting from last time
+      p.tiltV += (-p.tilt * 0.006) * dt;
+      p.tiltV *= Math.pow(0.985, dt);
+      p.tilt += p.tiltV * dt;
+      p.tilt = Math.max(-0.55, Math.min(0.55, p.tilt));
+    }
+  }
+
+  // ---- landing collision ----
+  if(player.vy > 0){
+    for(const p of platforms){
+      if(p.broken) continue;
+      let withinX = player.x+player.r*0.6 > p.x && player.x-player.r*0.6 < p.x+p.w;
+      // wrap-movers straddling an edge: also collide with the portion on the far side
+      if(p.type==='moving' && p.wrap && !withinX){
+        if(p.x < 0) withinX = player.x+player.r*0.6 > p.x+LOGICAL_W && player.x-player.r*0.6 < p.x+LOGICAL_W+p.w;
+        else if(p.x+p.w > LOGICAL_W) withinX = player.x+player.r*0.6 > p.x-LOGICAL_W && player.x-player.r*0.6 < p.x-LOGICAL_W+p.w;
+      }
+      const withinY = player.y+player.r > p.y && player.y+player.r < p.y+18 && player.y < p.y+18;
+      if(withinX && withinY){
+        if(p.type==='hazard'){
+          if(shieldActive){
+            shieldActive=false; updatePowerTag();
+            spawnBurst(player.x,player.y,'#6FB8D9');
+            player.vy = -9.2; sfxSpring();
+          } else {
+            spawnBurst(player.x, player.y, '#E5544A');
+            sfxHazard();
+            endGame('hazard');
+            return;
+          }
+        } else {
+          if(p.type==='seesaw'){
+            const side = (player.x - (p.x+p.w/2)) / (p.w/2); // -1..1 where you hit
+            p.tiltV += side * 0.14;                            // your weight tips it
+            // real physics: a tilted see-saw gives a weak, deflected launch.
+            // only a near-flat, stable board sends you up cleanly.
+            const flatness = 1 - Math.min(1, Math.abs(p.tilt)/0.4); // 1=flat, 0=steep
+            player.vy = -9.2 * (0.42 + 0.58*flatness);         // steep = ~40% height, flat = full
+            player.vx += p.tilt * 4.5;                          // slope kicks you down-slope sideways
+            player.squash = 1.15 + 0.2*flatness;
+            sfxJump();
+            streak++; if(streak>bestStreak) bestStreak=streak;
+            updateStreak();
+            triggerTeleportersAbove(p.y);
+            break;
+          }
+          player.vy = p.type==='spring' ? -13.5 : -9.2;
+          player.squash = p.type==='spring' ? 1.5 : 1.3;
+          if(p.type==='spring'){ sfxSpring(); spawnBurst(p.x+p.w/2,p.y,'#FFC266'); }
+          else { sfxJump(); }
+          if(p.type==='crumbling'){ p.broken=true; sfxCrumble(); }
+          streak++; if(streak>bestStreak) bestStreak=streak;
+          updateStreak();
+          // launching upward: any teleporter roughly one gap above relocates now
+          triggerTeleportersAbove(p.y);
+          break;
+        }
+      }
+    }
+  }
+
+  // ---- powerup pickup ----
+  for(const pu of powerups){
+    if(pu.got) continue;
+    const dx=player.x-pu.x, dy=player.y-pu.y;
+    if(dx*dx+dy*dy < (player.r+pu.r)*(player.r+pu.r)){
+      pu.got=true;
+      sfxPower();
+      spawnBurst(pu.x,pu.y,'#FFC266');
+      if(pu.kind==='fullwidth'){ fullWidthUntil = now + 5000; }
+      else { lowGravUntil = now + 5000; }
+      updatePowerTag();
+    }
+  }
+
+  // ---- generate ahead ----
+  const cp = currentPrice();
+  platforms = platforms.filter(p => p.y < LOGICAL_H + 40);
+  powerups = powerups.filter(pu => pu.y < LOGICAL_H + 40 && !pu.got);
+  let minY = Math.min(...platforms.map(p=>p.y));
+  let guard = 0;
+  while(minY > -160 && guard < 20){
+    minY -= gapForPrice(cp);
+    for(const pl of generateRow(minY, cp)) platforms.push(pl);
+    guard++;
+  }
+  // recycle side chain
+  sideChain = sideChain.filter(s=>s.y < LOGICAL_H+40);
+  let sMin = sideChain.length? Math.min(...sideChain.map(s=>s.y)) : LOGICAL_H;
+  while(sMin > -60){ sMin -= 26; sideChain.push({y:sMin, hue:Math.min(1,cp/1000000)}); }
+
+  // ---- HUD ----
+  document.getElementById('priceNum').textContent = formatPrice(cp);
+  const elapsed = Math.floor((now-startTime)/1000);
+  document.getElementById('timerNum').textContent = Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0');
+  document.getElementById('integrityFill').style.width = integrity+'%';
+
+  // ---- milestone threat banners ----
+  for(const m of THREATS){
+    if(cp >= m.price && !shownMilestones.has(m.price)){
+      shownMilestones.add(m.price);
+      showBanner(m); sfxMilestone();
+      if(m.isWin){ setTimeout(()=>winGame(elapsed), 600); }
+    }
+  }
+
+  // ---- fork catastrophes (with warning flash) ----
+  for(const fe of FORK_EVENTS){
+    if(cp >= fe.price*0.92 && cp < fe.price && !shownForks.has('warn'+fe.price)){
+      shownForks.add('warn'+fe.price);
+      triggerWarn();
+    }
+    if(cp >= fe.price && !shownForks.has(fe.price)){
+      shownForks.add(fe.price);
+      activeCatastrophe = {...fe, endTime: now+fe.duration};
+      shakeMag = fe.shake;
+      showForkBanner(fe); sfxRumble();
+    }
+  }
+  // ---- ATH resistance-break spikes ----
+  for(const s of SPECIAL_LINES){
+    if(cp >= s.price && !shownSpecialLines.has(s.price)){
+      shownSpecialLines.add(s.price);
+      shakeMag = Math.max(shakeMag, 0.8);
+      sfxRumble();
+      const spikeEnd = now+3000;
+      if(!activeCatastrophe || activeCatastrophe.endTime < spikeEnd) activeCatastrophe = {endTime:spikeEnd};
+    }
+  }
+  if(activeCatastrophe && now >= activeCatastrophe.endTime) activeCatastrophe = null;
+  shakeMag = Math.max(0, shakeMag - 0.012*dt);
+
+  // ambient idle shake
+  if(now > nextIdleShakeAt){
+    triggerWarn();
+    setTimeout(()=>{ shakeMag = Math.max(shakeMag, 0.3); sfxRumble(); }, 450);
+    nextIdleShakeAt = now + 9000 + Math.random()*7000;
+  }
+
+  // powerup expiry tag refresh
+  if((fullWidthUntil && now>fullWidthUntil-30) || (lowGravUntil && now>lowGravUntil-30)) updatePowerTag();
+
+  // particles
+  for(const pt of particles){ pt.life -= dt; pt.y -= pt.vy*dt; pt.x += pt.vx*dt; }
+  particles = particles.filter(pt=>pt.life>0);
+
+  // fall off bottom
+  if(player.y - player.r > LOGICAL_H){ streak=0; endGame('fell'); }
+}
+
+function triggerWarn(){
+  warnUntil = performance.now()+450;
+  document.getElementById('warnFlash').classList.add('on');
+  setTimeout(()=>document.getElementById('warnFlash').classList.remove('on'), 400);
+}
+
+function updateStreak(){
+  const el = document.getElementById('streakTag');
+  el.textContent = 'STREAK '+streak;
+  if(streak>=5) el.classList.add('show'); else el.classList.remove('show');
+}
+function updatePowerTag(){
+  const el = document.getElementById('powerTag');
+  const now = performance.now();
+  const parts = [];
+  if(now < fullWidthUntil) parts.push('WIDE '+Math.ceil((fullWidthUntil-now)/1000)+'s');
+  if(now < lowGravUntil) parts.push('LOW-G '+Math.ceil((lowGravUntil-now)/1000)+'s');
+  if(shieldActive) parts.push('SHIELD');
+  if(parts.length){ el.textContent = parts.join(' · '); el.classList.add('show'); }
+  else el.classList.remove('show');
+}
+
+function spawnBurst(x,y,color){
+  for(let i=0;i<8;i++) particles.push({x,y, vx:(Math.random()-0.5)*3, vy:(Math.random())*3+1, life:20, color});
+}
+
+// when the player launches off a platform, any not-yet-fired teleporter in the
+// band just above it vanishes and reappears elsewhere on the SAME horizontal line
+function triggerTeleportersAbove(fromY){
+  for(const p of platforms){
+    if(p.type==='teleport' && !p.teleported){
+      if(p.y < fromY - 20 && p.y > fromY - 190){   // roughly the next jump's worth above
+        const oldX = p.x;
+        let nx;
+        do { nx = Math.random()*(LOGICAL_W - p.w); } while(Math.abs(nx-oldX) < LOGICAL_W*0.3);
+        spawnBurst(p.x+p.w/2, p.y+7, '#3DE8E0');
+        p.x = nx;
+        p.teleported = true;
+        spawnBurst(p.x+p.w/2, p.y+7, '#3DE8E0');
+        blip(720,0.10,'sine',0.10); setTimeout(()=>blip(480,0.10,'sine',0.10),70);
+      }
+    }
+  }
+}
+
+// ============ BANNERS ============
+let bannerTimeout, forkBannerTimeout;
+function showBanner(m){
+  const el=document.getElementById('banner'); el.classList.remove('fork');
+  document.getElementById('bannerTag').textContent=m.tag;
+  document.getElementById('bannerText').textContent=m.text;
+  el.classList.add('show');
+  clearTimeout(bannerTimeout);
+  bannerTimeout=setTimeout(()=>el.classList.remove('show'),3400);
+}
+function showForkBanner(fe){
+  const el=document.getElementById('banner'); el.classList.add('fork');
+  document.getElementById('bannerTag').textContent=fe.name+' · '+fe.year;
+  document.getElementById('bannerText').textContent=fe.text;
+  el.classList.add('show');
+  clearTimeout(bannerTimeout); clearTimeout(forkBannerTimeout);
+  forkBannerTimeout=setTimeout(()=>{el.classList.remove('show'); el.classList.remove('fork');}, Math.min(fe.duration,4200));
+}
+
+// ============ DRAW ============
+function draw(){
+  ctx.clearRect(0,0,LOGICAL_W,LOGICAL_H);
+  const cp = currentPrice();
+
+  // background shifts hue with price
+  const g = ctx.createLinearGradient(0,0,0,LOGICAL_H);
+  const hue = Math.min(1, cp/500000);
+  g.addColorStop(0, `rgba(${20+hue*14},${16+hue*4},${12+hue*8},1)`);
+  g.addColorStop(1, '#0B0A08');
+  ctx.fillStyle=g; ctx.fillRect(0,0,LOGICAL_W,LOGICAL_H);
+
+  drawSideChain(cp);
+
+  ctx.save();
+  if(shakeMag > 0.01) ctx.translate((Math.random()-0.5)*shakeMag*10, (Math.random()-0.5)*shakeMag*10);
+
+  ctx.fillStyle='rgba(255,255,255,0.04)';
+  for(let i=0;i<16;i++){
+    const sx=(i*97+(camY*0.15)%LOGICAL_W)%LOGICAL_W, sy=(i*53)%LOGICAL_H;
+    ctx.fillRect(sx,sy,2,2);
+  }
+
+  drawGridlines(cp);
+  for(const p of platforms){ if(!p.broken) drawPlatform(p); }
+  for(const pu of powerups){ if(!pu.got) drawPowerup(pu); }
+  for(const pt of particles){
+    ctx.globalAlpha=Math.max(0,pt.life/20); ctx.fillStyle=pt.color;
+    ctx.beginPath(); ctx.arc(pt.x,pt.y,2.2,0,7); ctx.fill(); ctx.globalAlpha=1;
+  }
+  drawPlayer(cp);
+  ctx.restore();
+
+  if(activeCatastrophe && performance.now()<activeCatastrophe.endTime){
+    const pulse=0.35+0.25*Math.sin(performance.now()/120);
+    ctx.strokeStyle=`rgba(229,84,74,${pulse})`; ctx.lineWidth=10;
+    ctx.strokeRect(0,0,LOGICAL_W,LOGICAL_H);
+  }
+
+  // touch steering hint: faint ◂ ▸ at bottom corners, fades after first few seconds
+  if(isTouch && running){
+    const age = performance.now() - startTime;
+    const fade = age < 4000 ? 0.5 : Math.max(0.12, 0.5 - (age-4000)/8000);
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = touchDir<0 ? '#F7931A' : 'rgba(242,236,222,0.6)';
+    ctx.font = 'bold 30px IBM Plex Mono';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('◂', 34, LOGICAL_H-40);
+    ctx.fillStyle = touchDir>0 ? '#F7931A' : 'rgba(242,236,222,0.6)';
+    ctx.fillText('▸', LOGICAL_W-34, LOGICAL_H-40);
+    ctx.restore();
+  }
+}
+
+function drawSideChain(cp){
+  // decorative blocks stacking up the right edge — purely cosmetic, never counted
+  const bx = LOGICAL_W-9;
+  for(const s of sideChain){
+    const shade = 40 + s.hue*120;
+    ctx.fillStyle = `rgba(${180+s.hue*60},${140+s.hue*30},${40+s.hue*20},0.5)`;
+    ctx.fillRect(bx, s.y, 6, 20);
+    ctx.strokeStyle='rgba(0,0,0,0.3)'; ctx.lineWidth=1;
+    ctx.strokeRect(bx, s.y, 6, 20);
+  }
+}
+
+function drawGridlines(cp){
+  let step=gridStepAt(cp);
+  let p=Math.floor(cp/step)*step; if(p<=0) p=gridStepAt(1);
+  for(let i=0;i<40;i++){
+    const y=worldYForPrice(p); if(y<-60) break;
+    if(y<=LOGICAL_H+40) drawOneGridline(y,p,false);
+    p+=gridStepAt(p);
+  }
+  for(const s of SPECIAL_LINES){
+    const y=worldYForPrice(s.price);
+    if(y>-60 && y<LOGICAL_H+40) drawOneGridline(y,s.price,true,s.label);
+  }
+}
+function drawOneGridline(y,price,special,label){
+  ctx.save();
+  ctx.setLineDash(special?[]:[5,5]);
+  ctx.strokeStyle=special?'rgba(255,194,102,0.55)':'rgba(242,236,222,0.10)';
+  ctx.lineWidth=special?1.5:1;
+  ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(LOGICAL_W,y); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle=special?'#FFC266':'rgba(242,236,222,0.35)';
+  ctx.font=(special?'bold ':'')+'10px IBM Plex Mono'; ctx.textAlign='left';
+  ctx.fillText((special&&label?label+' · ':'')+formatPrice(price),6,y-3);
+}
+
+function drawPlatform(p){
+  const colors={solid:'#8FBF6E',crumbling:'#D9A857',moving:'#6FB8D9',seesaw:'#E58FB0',teleport:'#3DE8E0',spring:'#F7931A',hazard:'#E5544A'};
+  ctx.save();
+  if(p.type==='seesaw'){
+    ctx.translate(p.x+p.w/2, p.y+7);
+    ctx.rotate(p.tilt);
+    ctx.translate(-(p.x+p.w/2), -(p.y+7));
+  }
+  ctx.fillStyle=colors[p.type];
+  if(p.type==='hazard'){
+    ctx.beginPath(); const midY=p.y+9;
+    ctx.moveTo(p.x,midY+9);
+    for(let i=0;i<=p.w;i+=11) ctx.lineTo(p.x+i, midY-9+(i%22===0?0:9));
+    ctx.lineTo(p.x+p.w,midY+9); ctx.closePath(); ctx.fill();
+  } else {
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(p.x,p.y,p.w,14,5); else ctx.rect(p.x,p.y,p.w,14);
+    ctx.fill();
+  }
+  if(p.type==='crumbling'){ ctx.fillStyle='rgba(0,0,0,0.25)'; for(let i=6;i<p.w-6;i+=14) ctx.fillRect(p.x+i,p.y+3,2,8); }
+  if(p.type==='spring'){ ctx.fillStyle='rgba(255,255,255,0.5)'; ctx.fillRect(p.x+p.w/2-8,p.y-4,16,4); }
+  if(p.type==='seesaw'){ ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.arc(p.x+p.w/2,p.y+15,3,0,7); ctx.fill(); }
+  if(p.type==='teleport'){
+    // shimmer dots signal it'll jump
+    ctx.fillStyle='rgba(255,255,255,0.55)';
+    const tt=performance.now()/200;
+    for(let i=0;i<3;i++){ const dx=p.w/2 + Math.sin(tt+i*2)*(p.w*0.28); ctx.beginPath(); ctx.arc(p.x+dx,p.y+7,1.6,0,7); ctx.fill(); }
+  }
+  if(p.type==='moving' && p.wrap){
+    // subtle chevrons signal "this one wraps edge-to-edge" — same color, minimal design
+    ctx.fillStyle='rgba(11,10,8,0.4)';
+    const dir = p.vx>=0 ? 1 : -1;
+    for(let cx=p.x+10; cx<p.x+p.w-6; cx+=13){
+      ctx.beginPath();
+      ctx.moveTo(cx, p.y+4); ctx.lineTo(cx+4*dir, p.y+7); ctx.lineTo(cx, p.y+10);
+      ctx.lineWidth=1.5; ctx.strokeStyle='rgba(11,10,8,0.45)'; ctx.stroke();
+    }
+    // if wrapping and straddling an edge, draw the wrapped-around remainder too
+    if(p.x < 0){
+      ctx.fillStyle='#6FB8D9';
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(p.x+LOGICAL_W,p.y,p.w,14,5); else ctx.rect(p.x+LOGICAL_W,p.y,p.w,14);
+      ctx.fill();
+    } else if(p.x+p.w > LOGICAL_W){
+      ctx.fillStyle='#6FB8D9';
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(p.x-LOGICAL_W,p.y,p.w,14,5); else ctx.rect(p.x-LOGICAL_W,p.y,p.w,14);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawPowerup(pu){
+  const t = performance.now()/300;
+  ctx.save();
+  ctx.translate(pu.x, pu.y + Math.sin(t)*3);
+  ctx.strokeStyle = pu.kind==='fullwidth' ? '#FFC266' : '#6FB8D9';
+  ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.arc(0,0,pu.r,0,Math.PI*2); ctx.stroke();
+  ctx.fillStyle = pu.kind==='fullwidth' ? '#FFC266' : '#6FB8D9';
+  ctx.font='bold 12px IBM Plex Mono'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(pu.kind==='fullwidth'?'↔':'☂', 0, 1);
+  ctx.restore();
+}
+
+function drawPlayer(cp){
+  ctx.save();
+  ctx.translate(player.x, player.y);
+  const sq=player.squash;
+  ctx.scale(1/Math.sqrt(sq), sq);
+  if(shieldActive){
+    ctx.strokeStyle='rgba(111,184,217,0.8)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(0,0,player.r+5,0,Math.PI*2); ctx.stroke();
+  }
+  // color shifts subtly warmer as price climbs
+  const hue = Math.min(1, cp/1000000);
+  ctx.fillStyle = `rgb(${247},${147-hue*40},${26})`;
+  ctx.beginPath(); ctx.arc(0,0,player.r,0,Math.PI*2); ctx.fill();
+
+  // proper Bitcoin mark: white "B" with double vertical bars, tilted ~14deg
+  ctx.save();
+  ctx.rotate(0.245); // ~14 degrees clockwise
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '900 17px Arial, sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('B', 0, 0.5);
+  // the two vertical strokes that pierce the B, top and bottom
+  ctx.fillRect(-4.5, -10.5, 1.6, 3.2);
+  ctx.fillRect(-0.5, -10.5, 1.6, 3.2);
+  ctx.fillRect(-4.5,  7.3, 1.6, 3.2);
+  ctx.fillRect(-0.5,  7.3, 1.6, 3.2);
+  ctx.restore();
+  ctx.restore();
+}
+
+// ============ END STATES ============
+function endGame(reason){
+  running=false; stopMusic();
+  const cp=currentPrice();
+  lastScorePrice = cp;
+  const sb=document.getElementById('submitBtn'); if(sb){ sb.textContent='Submit Score'; sb.disabled=false; }
+  document.getElementById('overEyebrow').textContent = reason==='hazard'?'Hit a hazard block':'Fell off the chain';
+  document.getElementById('overTitle').textContent='Game Over';
+  document.getElementById('overScore').textContent=formatPriceFull(cp);
+  const streakNote = bestStreak>=5 ? ` Best streak: ${bestStreak}.` : '';
+  document.getElementById('shareText').value=`I climbed BTC to ${formatPriceFull(cp)} in Block Climber before ${reason==='hazard'?'hitting a hazard':'falling off the chain'}.${streakNote} Can you reach sat parity?`;
+  document.getElementById('overScreen').classList.remove('hidden');
+}
+function winGame(elapsedSec){
+  running=false; stopMusic();
+  lastScorePrice = 100000000;
+  const sb=document.getElementById('submitBtnWin'); if(sb){ sb.textContent='Submit Score'; sb.disabled=false; }
+  const mm=Math.floor(elapsedSec/60), ss=elapsedSec%60;
+  const timeStr=mm+':'+String(ss).padStart(2,'0');
+  document.getElementById('winTime').textContent=timeStr;
+  document.getElementById('shareTextWin').value=`I reached sat parity ($100,000,000/BTC) in Block Climber in ${timeStr}. Beat that.`;
+  document.getElementById('winScreen').classList.remove('hidden');
+}
+function copyShare(id){ const el=document.getElementById(id); el.select(); document.execCommand('copy'); }
+
+// ============ NOSTR LEADERBOARD ============
+const GAME_TAG = 'block-climber-v1';
+const OWNER_NPUB = 'npub1zdvmav7jxd9juh2x2kzskx7zwry6qau839enjjea8lju6yuzkzhsnrlgpj';
+const OWNER_HEX  = '1359beb3d2334b2e5d4655850b1bc270c9a077878973394b3d3fe5cd1382b0af';
+const RELAYS = [
+  'wss://relay.damus.io',
+  'wss://nos.lol',
+  'wss://relay.nostr.band',
+  'wss://relay.primal.net',
+  'wss://nostr.wine'
+];
+const SCORE_KIND = 30078; // parameterized replaceable event (app-specific data)
+
+let lastScorePrice = 0;          // set at game over / win
+let profileNames = {};           // hex -> {name, nip05}
+
+function hexToBytes(hex){ const a=new Uint8Array(hex.length/2); for(let i=0;i<a.length;i++)a[i]=parseInt(hex.substr(i*2,2),16); return a; }
+function bytesToHex(b){ return Array.from(b).map(x=>x.toString(16).padStart(2,'0')).join(''); }
+
+// minimal bech32 encode to turn a hex pubkey into npub for profile links
+const B32='qpzry9x8gf2tvdw0s3jn54khce6mua7l';
+function bech32Polymod(v){let c=1;for(const d of v){const b=c>>25;c=((c&0x1ffffff)<<5)^d;for(let i=0;i<5;i++)if((b>>i)&1)c^=[0x3b6a57b2,0x26508e6d,0x1ea119fa,0x3d4233dd,0x2a1462b3][i];}return c;}
+function bech32HrpExpand(h){const o=[];for(let i=0;i<h.length;i++)o.push(h.charCodeAt(i)>>5);o.push(0);for(let i=0;i<h.length;i++)o.push(h.charCodeAt(i)&31);return o;}
+function bech32Checksum(h,d){const v=bech32HrpExpand(h).concat(d).concat([0,0,0,0,0,0]);const m=bech32Polymod(v)^1;const o=[];for(let i=0;i<6;i++)o.push((m>>5*(5-i))&31);return o;}
+function convertBits(data,from,to,pad){let acc=0,bits=0;const ret=[];const maxv=(1<<to)-1;for(const b of data){acc=(acc<<from)|b;bits+=from;while(bits>=to){bits-=to;ret.push((acc>>bits)&maxv);}}if(pad&&bits)ret.push((acc<<(to-bits))&maxv);return ret;}
+function hexToNpub(hex){const d=convertBits(hexToBytes(hex),8,5,true);const chk=bech32Checksum('npub',d);const comb=d.concat(chk);let s='npub1';for(const x of comb)s+=B32[x];return s;}
+function shortNpub(hex){const n=hexToNpub(hex);return n.slice(0,10)+'…'+n.slice(-5);}
+
+// open a relay, run a query, collect events for `ms`, then resolve
+function queryRelay(url, filter, ms){
+  return new Promise(resolve=>{
+    let ws, events=[], done=false, subId='lb'+Math.random().toString(36).slice(2,8);
+    const finish=()=>{ if(done)return; done=true; try{ws.close();}catch(e){} resolve(events); };
+    try{ ws=new WebSocket(url); }catch(e){ return resolve([]); }
+    const to=setTimeout(finish, ms);
+    ws.onopen=()=>{ ws.send(JSON.stringify(['REQ',subId,filter])); };
+    ws.onmessage=e=>{
+      try{ const m=JSON.parse(e.data);
+        if(m[0]==='EVENT'&&m[1]===subId) events.push(m[2]);
+        if(m[0]==='EOSE'&&m[1]===subId){ clearTimeout(to); finish(); }
+      }catch(err){}
+    };
+    ws.onerror=()=>{ clearTimeout(to); finish(); };
+    ws.onclose=()=>{ clearTimeout(to); finish(); };
+  });
+}
+
+async function fetchScores(){
+  const filter={ kinds:[SCORE_KIND], '#t':[GAME_TAG], limit:200 };
+  const results = await Promise.all(RELAYS.map(r=>queryRelay(r, filter, 4000)));
+  const all = results.flat();
+  // dedupe: best score per pubkey
+  const best={};
+  for(const ev of all){
+    const scoreTag = (ev.tags||[]).find(t=>t[0]==='score');
+    const val = scoreTag ? parseInt(scoreTag[1],10) : 0;
+    if(!val || isNaN(val)) continue;
+    if(!best[ev.pubkey] || val>best[ev.pubkey]) best[ev.pubkey]=val;
+  }
+  return Object.entries(best).map(([hex,score])=>({hex,score})).sort((a,b)=>b.score-a.score);
+}
+
+async function fetchProfileNames(hexList){
+  if(!hexList.length) return;
+  const filter={ kinds:[0], authors:hexList };
+  const results = await Promise.all(RELAYS.slice(0,3).map(r=>queryRelay(r, filter, 3000)));
+  for(const ev of results.flat()){
+    try{ const c=JSON.parse(ev.content);
+      if(!profileNames[ev.pubkey] || ev.created_at){
+        profileNames[ev.pubkey]={ name: c.display_name||c.name||'', nip05: c.nip05||'' };
+      }
+    }catch(e){}
+  }
+}
+
+let lbAutoTimer = null;
+
+async function showLeaderboard(){
+  document.getElementById('overScreen').classList.add('hidden');
+  document.getElementById('winScreen').classList.add('hidden');
+  document.getElementById('lbScreen').classList.remove('hidden');
+  startLbAutoRefresh();
+}
+function showLeaderboardFromStart(){
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('lbScreen').classList.remove('hidden');
+  startLbAutoRefresh();
+}
+function startLbAutoRefresh(){
+  refreshLeaderboard();
+  if(lbAutoTimer) clearInterval(lbAutoTimer);
+  lbAutoTimer = setInterval(()=>{
+    // only refresh while the leaderboard is actually visible
+    if(!document.getElementById('lbScreen').classList.contains('hidden')){
+      refreshLeaderboard(true);
+    } else {
+      clearInterval(lbAutoTimer); lbAutoTimer=null;
+    }
+  }, 20000);
+}
+function closeLeaderboard(){
+  if(lbAutoTimer){ clearInterval(lbAutoTimer); lbAutoTimer=null; }
+  document.getElementById('lbScreen').classList.add('hidden');
+  document.getElementById('startScreen').classList.remove('hidden');
+}
+
+async function refreshLeaderboard(silent){
+  const status=document.getElementById('lbStatus'), list=document.getElementById('lbList');
+  if(!silent){ status.textContent='Reading scores from Nostr relays…'; list.innerHTML=''; }
+  let scores=[];
+  try{ scores = await fetchScores(); }
+  catch(e){ if(!silent) status.textContent='Could not reach relays. Try Refresh.'; return; }
+
+  if(!scores.length){
+    status.textContent='';
+    list.innerHTML='<div class="lb-empty">No scores yet. Be the first — submit yours and post it to Nostr.</div>';
+    return;
+  }
+  await fetchProfileNames(scores.slice(0,30).map(s=>s.hex));
+  status.textContent = scores.length+' climber'+(scores.length>1?'s':'')+' ranked · auto-updating';
+
+  let myHex=null;
+  try{ if(window.nostr) myHex = await window.nostr.getPublicKey(); }catch(e){}
+
+  list.innerHTML='';
+  scores.slice(0,50).forEach((s,i)=>{
+    const prof=profileNames[s.hex]||{};
+    const nameTxt = prof.name || shortNpub(s.hex);
+    // NIP-05 is the real disambiguator — two people can both be "Anda", but the
+    // verified domain (anda@nostrplebs.com) tells you which one is which
+    const nip05 = prof.nip05 ? escapeHtml(prof.nip05) : shortNpub(s.hex);
+    const verified = prof.nip05 ? ' <span class="verified">✓</span>' : '';
+    const a=document.createElement('a');
+    a.className='lb-row'+((myHex&&myHex===s.hex)?' me':'')+((s.hex===OWNER_HEX)?' me':'');
+    a.href='https://njump.me/'+hexToNpub(s.hex);
+    a.target='_blank'; a.rel='noopener';
+    a.innerHTML=`<span class="lb-rank">${i+1}</span>`+
+                `<span class="lb-name"><span class="lb-display">${escapeHtml(nameTxt)}${verified}</span>`+
+                `<span class="lb-nip05">${nip05}</span></span>`+
+                `<span class="lb-score">${formatPriceFull(s.score)}</span>`;
+    list.appendChild(a);
+  });
+}
+
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+async function submitScore(){
+  const btns=[document.getElementById('submitBtn'),document.getElementById('submitBtnWin')].filter(Boolean);
+  const setBtn=(txt,dis)=>btns.forEach(b=>{b.textContent=txt;b.disabled=!!dis;});
+  if(!window.nostr){
+    if(isTouch){
+      setBtn('Submit on desktop',true);
+      alert('Scores are signed with your Nostr key. Mobile browsers don\'t carry a key signer yet, so to post your score to the leaderboard, open this game on a desktop browser with the Alby (or nos2x) extension.\n\nYou can keep playing and view the leaderboard here on mobile.');
+      setTimeout(()=>setBtn('Submit on desktop',false),100);
+    } else {
+      setBtn('Need Nostr signer',true);
+      alert('To submit to the leaderboard you need a Nostr signer extension (like Alby or nos2x) in your browser. Install one, then reload and try again.');
+      setTimeout(()=>setBtn('Submit Score',false),100);
+    }
+    return;
+  }
+  setBtn('Signing…',true);
+  try{
+    const pubkey = await window.nostr.getPublicKey();
+    const evt = {
+      kind: SCORE_KIND,
+      created_at: Math.floor(Date.now()/1000),
+      tags: [
+        ['d', GAME_TAG+'-score'],      // replaceable: keeps one score record per player, updated to best
+        ['t', GAME_TAG],
+        ['score', String(Math.round(lastScorePrice))],
+        ['client', 'block-climber']
+      ],
+      content: `Block Climber: climbed BTC to ${formatPriceFull(lastScorePrice)}`,
+      pubkey
+    };
+    const signed = await window.nostr.signEvent(evt);
+    // publish to all relays
+    let ok=0;
+    await Promise.all(RELAYS.map(url=>new Promise(res=>{
+      let ws; try{ws=new WebSocket(url);}catch(e){return res();}
+      const to=setTimeout(()=>{try{ws.close();}catch(e){}res();},3500);
+      ws.onopen=()=>ws.send(JSON.stringify(['EVENT',signed]));
+      ws.onmessage=e=>{ try{const m=JSON.parse(e.data); if(m[0]==='OK'&&m[2]){ok++;}}catch(er){} clearTimeout(to); try{ws.close();}catch(er){} res(); };
+      ws.onerror=()=>{clearTimeout(to);res();};
+    })));
+    setBtn(ok>0?'Submitted ✓':'Submitted',true);
+  }catch(e){
+    setBtn('Sign cancelled',false);
+    setTimeout(()=>setBtn('Submit Score',false),1500);
+  }
+}
+
+// ============ INIT ============
+// adapt the steer hint to the device
+if(isTouch){
+  const h=document.getElementById('steerHint');
+  if(h) h.textContent='Tap left / right side to steer.';
+}
+</script>
+
+</body>
+</html>
